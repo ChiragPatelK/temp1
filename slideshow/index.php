@@ -108,18 +108,18 @@ $pageTitle = is_array($eventConfig)
 mw_render_html_head($pageTitle, '../');
 ?>
 <?php if ($displayId === null || !is_array($eventConfig)): ?>
-<body>
-  <main class="mw-auth-wrap" role="main">
+<body class="mw-visitor-page mw-visitor-page-centered">
+  <main class="mw-visitor-shell mw-visitor-shell-narrow" role="main">
     <div class="mw-card">
       <div class="mw-brand-pill" style="margin-bottom:14px;">
         <?php echo mw_svg_icon('tv'); ?>
-        <span>MemoryWall · Live Display</span>
+        <span>MemoryWall &middot; Live Display</span>
       </div>
-      <h1 class="mw-title">Live Slideshow</h1>
+      <h1 class="mw-page-title">Live Slideshow</h1>
       <p class="mw-subtitle">Open the display link provided by your event host, or enter the 64-character slideshow access token below.</p>
 
       <?php if ($errorMessage !== ''): ?>
-        <div class="mw-alert mw-alert-danger" role="alert">
+        <div class="mw-alert mw-alert-error" role="alert">
           <?php echo mw_svg_icon('alert'); ?>
           <div class="mw-alert-body">
             <p class="mw-alert-title">Display Unavailable</p>
@@ -130,7 +130,7 @@ mw_render_html_head($pageTitle, '../');
 
       <form method="post" action="index.php" class="mw-stack">
         <?php echo mw_csrf_input(); ?>
-        <div class="mw-field">
+        <div class="mw-field" style="margin-bottom:4px;">
           <label for="tokenInput" class="mw-label">Slideshow Access Token</label>
           <input
             type="text"
@@ -229,7 +229,7 @@ mw_render_html_head($pageTitle, '../');
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   </script>
-  <script src="../assets/js/slideshow.js"></script>
+  <script src="<?php echo mw_asset_href('../', 'assets/js/slideshow.js'); ?>"></script>
 </body>
 <?php endif; ?>
 </html>

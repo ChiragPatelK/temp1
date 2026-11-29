@@ -1,13 +1,30 @@
 (function () {
   'use strict';
 
-  // Mobile sidebar toggle
+  // Mobile/tablet sidebar drawer toggle + backdrop dismiss
   const toggleBtn = document.getElementById('mwSidebarToggle');
   const sidebar = document.getElementById('mwAdminSidebar');
+  const backdrop = document.getElementById('mwSidebarBackdrop');
+
+  function setSidebarOpen(open) {
+    if (!sidebar) return;
+    sidebar.classList.toggle('is-open', open);
+    if (backdrop) {
+      backdrop.classList.toggle('is-open', open);
+    }
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+  }
+
   if (toggleBtn && sidebar) {
     toggleBtn.addEventListener('click', function () {
-      const open = sidebar.classList.toggle('is-open');
-      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      setSidebarOpen(!sidebar.classList.contains('is-open'));
+    });
+  }
+  if (backdrop) {
+    backdrop.addEventListener('click', function () {
+      setSidebarOpen(false);
     });
   }
 
@@ -110,4 +127,15 @@
       }
     });
   }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (sidebar && sidebar.classList.contains('is-open')) {
+        setSidebarOpen(false);
+      }
+      if (modal && modal.classList.contains('is-open')) {
+        modal.classList.remove('is-open');
+      }
+    }
+  });
 })();

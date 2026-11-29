@@ -7,6 +7,21 @@ declare(strict_types=1);
  */
 
 /**
+ * Builds a cache-busted asset href relative to the current page prefix.
+ */
+function mw_asset_href(string $assetPrefix, string $relativePath): string
+{
+    $cleanRel = ltrim($relativePath, '/');
+    $fullFsPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cleanRel);
+    $version = is_file($fullFsPath) ? (string) @filemtime($fullFsPath) : '1';
+    if ($version === '' || $version === '0') {
+        $version = '1';
+    }
+
+    return htmlspecialchars($assetPrefix . $cleanRel . '?v=' . $version, ENT_QUOTES, 'UTF-8');
+}
+
+/**
  * Renders a crisp inline SVG icon (100% accessible, no emojis).
  */
 function mw_svg_icon(string $name, string $extraClass = ''): string
@@ -37,11 +52,11 @@ function mw_svg_icon(string $name, string $extraClass = ''): string
 
 /**
  * Outputs the shared HTML5 <head> including Google Fonts (Space Grotesk + Inter)
- * and the shared MemoryWall CSS stylesheet.
+ * and the shared MemoryWall CSS stylesheet with cache busting.
  */
 function mw_render_html_head(string $title, string $assetPrefix = '../'): void
 {
-    $cssHref = htmlspecialchars($assetPrefix . 'assets/css/memorywall.css', ENT_QUOTES, 'UTF-8');
+    $cssHref = mw_asset_href($assetPrefix, 'assets/css/memorywall.css');
     $safeTitle = mw_escape($title);
     echo <<<HTML
 <!DOCTYPE html>
@@ -59,7 +74,8 @@ HTML;
 }
 
 /**
- * Renders the shared Desktop Admin shell with the dark navy sidebar (`Events`, `Photos`, `Deletion requests`, `Action log`).
+ * Renders the shared Admin shell with collapsible mobile/tablet navigation
+ * and persistent dark navy sidebar on desktop (1024px+).
  */
 function mw_render_admin_shell_start(
     string $activeNav,
@@ -85,10 +101,12 @@ function mw_render_admin_shell_start(
       <span class="mw-brand-dot"><?php echo mw_svg_icon('camera', 'mw-icon-sm'); ?></span>
       <span>MemoryWall Admin</span>
     </a>
-    <button type="button" class="mw-btn mw-btn-navy mw-btn-sm" id="mwSidebarToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+    <button type="button" class="mw-btn mw-btn-navy mw-btn-sm" id="mwSidebarToggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mwAdminSidebar">
       <?php echo mw_svg_icon('menu'); ?>
     </button>
   </div>
+
+  <div class="mw-sidebar-backdrop" id="mwSidebarBackdrop" aria-hidden="true"></div>
 
   <div class="mw-admin-shell">
     <aside class="mw-sidebar" id="mwAdminSidebar" aria-label="Administrator Navigation">
@@ -132,14 +150,15 @@ function mw_render_admin_shell_start(
 }
 
 /**
- * Closes the Desktop Admin shell and includes shared admin JavaScript.
+ * Closes the Admin shell and includes shared admin JavaScript with cache busting.
  */
 function mw_render_admin_shell_end(): void
 {
+    $jsHref = mw_asset_href('../', 'assets/js/admin-ui.js');
     ?>
     </main>
   </div>
-  <script src="../assets/js/admin-ui.js"></script>
+  <script src="<?php echo $jsHref; ?>"></script>
 </body>
 </html>
     <?php

@@ -1390,7 +1390,13 @@ mw_render_html_head('Upload Photos — MemoryWall', '../');
 <body class="mw-visitor-page">
   <div class="mw-visitor-shell">
     <header class="mw-visitor-topbar">
-      <div class="mw-visitor-user">Hi, <?php echo mw_escape($displayName); ?></div>
+      <div class="mw-visitor-topbar-left">
+        <a href="../index.php" class="mw-visitor-topbar-brand">
+          <span class="mw-brand-dot"><?php echo mw_svg_icon('camera', 'mw-icon-sm'); ?></span>
+          <span>MemoryWall</span>
+        </a>
+        <div class="mw-visitor-user">Hi, <?php echo mw_escape($displayName); ?></div>
+      </div>
       <div class="mw-visitor-nav">
         <a href="dashboard.php" class="mw-btn mw-btn-secondary mw-btn-sm">Events</a>
         <a href="my_photos.php<?php echo is_array($eventRecord) ? '?event_id=' . (int) $eventRecord['id'] : ''; ?>" class="mw-btn mw-btn-secondary mw-btn-sm">My photos</a>
@@ -1494,26 +1500,33 @@ mw_render_html_head('Upload Photos — MemoryWall', '../');
             <?php endif; ?>
           </div>
 
-          <label for="photosInput" class="mw-dropzone" id="mwDropzone">
-            <?php echo mw_svg_icon('upload', 'mw-icon-lg'); ?>
-            <div style="font-weight:700;font-size:0.98rem;">Tap to choose photos</div>
-            <div class="mw-muted" style="font-size:0.84rem;">or drag and drop images here</div>
-            <input type="file" id="photosInput" name="photos[]" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" multiple required>
-          </label>
+          <div class="mw-upload-form-grid">
+            <div style="min-width:0;">
+              <label for="photosInput" class="mw-dropzone" id="mwDropzone">
+                <?php echo mw_svg_icon('upload', 'mw-icon-lg'); ?>
+                <div style="font-weight:700;font-size:0.98rem;">Tap to choose photos</div>
+                <div class="mw-muted" style="font-size:0.84rem;">or drag and drop images here</div>
+                <input type="file" id="photosInput" name="photos[]" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif" multiple required>
+              </label>
 
-          <div id="mwPreviewGrid" class="mw-preview-grid" aria-live="polite"></div>
+              <div id="mwPreviewGrid" class="mw-preview-grid" aria-live="polite"></div>
+            </div>
 
-          <label class="mw-consent-card" for="eventConsent">
-            <input type="checkbox" id="eventConsent" name="event_consent" value="1" required>
-            <span style="font-size:0.9rem;line-height:1.45;"><?php echo mw_escape($consentStatement); ?></span>
-          </label>
+            <div class="mw-upload-consent-box">
+              <div style="font-family:var(--mw-font-heading);font-weight:700;font-size:1rem;margin-bottom:10px;">Event Display Consent</div>
+              <label class="mw-consent-card" for="eventConsent">
+                <input type="checkbox" id="eventConsent" name="event_consent" value="1" required>
+                <span style="font-size:0.9rem;line-height:1.45;"><?php echo mw_escape($consentStatement); ?></span>
+              </label>
 
-          <button type="submit" id="mwUploadSubmitBtn" class="mw-btn mw-btn-primary mw-btn-block" disabled>Upload and share</button>
+              <button type="submit" id="mwUploadSubmitBtn" class="mw-btn mw-btn-primary mw-btn-block" disabled>Upload and share</button>
+
+              <div class="mw-divider-top" style="text-align:center;">
+                <a href="my_photos.php?event_id=<?php echo (int) $eventRecord['id']; ?>" style="font-weight:600;font-size:0.92rem;">Reuse a photo I already uploaded</a>
+              </div>
+            </div>
+          </div>
         </form>
-
-        <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--mw-border);text-align:center;">
-          <a href="my_photos.php?event_id=<?php echo (int) $eventRecord['id']; ?>" style="font-weight:600;font-size:0.92rem;">Reuse a photo I already uploaded</a>
-        </div>
 
         <script type="application/json" id="mwUploadConfig"><?php
           echo json_encode([
@@ -1526,7 +1539,7 @@ mw_render_html_head('Upload Photos — MemoryWall', '../');
               'maxFiles' => MW_MAX_BATCH_FILES,
           ], JSON_UNESCAPED_SLASHES);
         ?></script>
-        <script src="../assets/js/visitor-upload.js"></script>
+        <script src="<?php echo mw_asset_href('../', 'assets/js/visitor-upload.js'); ?>"></script>
       </main>
     <?php endif; ?>
   </div>

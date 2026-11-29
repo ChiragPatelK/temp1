@@ -66,7 +66,7 @@ mw_render_html_head('Administrator Login — MemoryWall', '../');
       </div>
     </section>
 
-    <main class="mw-card" style="padding:30px;">
+    <main class="mw-card">
       <h2 class="mw-section-title" style="font-size:1.45rem;">Administrator Login</h2>
       <p class="mw-subtitle">Sign in with your administrator credentials.</p>
 

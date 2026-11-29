@@ -187,7 +187,7 @@ mw_render_admin_shell_start('events', $adminUsername, $pendingDeletionCount);
     ?>
   <?php endif; ?>
 
-  <section class="mw-card" style="max-width:720px;">
+  <section class="mw-card mw-admin-form-card">
     <h2 class="mw-section-title">Event Details</h2>
     <p class="mw-subtitle">Only <strong>Active</strong> events allow visitor QR entry and photo uploads.</p>
 
@@ -224,7 +224,7 @@ mw_render_admin_shell_start('events', $adminUsername, $pendingDeletionCount);
         </select>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+      <div class="mw-form-grid-2">
         <div class="mw-field">
           <label for="starts_at" class="mw-label">Start Date/Time (Optional, UTC)</label>
           <input type="datetime-local" id="starts_at" name="starts_at" class="mw-input" value="<?php echo mw_escape($startsAtInput); ?>">

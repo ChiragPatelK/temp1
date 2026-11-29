@@ -188,7 +188,13 @@ mw_render_html_head('My photos — MemoryWall', '../');
 <body class="mw-visitor-page">
   <div class="mw-visitor-shell">
     <header class="mw-visitor-topbar">
-      <div class="mw-visitor-user">Hi, <?php echo mw_escape($displayName); ?></div>
+      <div class="mw-visitor-topbar-left">
+        <a href="../index.php" class="mw-visitor-topbar-brand">
+          <span class="mw-brand-dot"><?php echo mw_svg_icon('camera', 'mw-icon-sm'); ?></span>
+          <span>MemoryWall</span>
+        </a>
+        <div class="mw-visitor-user">Hi, <?php echo mw_escape($displayName); ?></div>
+      </div>
       <div class="mw-visitor-nav">
         <a href="dashboard.php" class="mw-btn mw-btn-secondary mw-btn-sm">Events</a>
         <?php if (is_array($currentEvent)): ?>
@@ -291,7 +297,7 @@ mw_render_html_head('My photos — MemoryWall', '../');
                   $canShare = false;
                   $canDelete = false;
               } elseif ($delStatus === 'pending') {
-                  $statusLabel = 'Deletion pending';
+                  $statusLabel = 'Deletion Pending';
                   $statusClass = 'mw-badge mw-badge-warning';
                   $canShare = false;
                   $canDelete = false;
@@ -388,34 +394,36 @@ mw_render_html_head('My photos — MemoryWall', '../');
         </form>
       <?php endif; ?>
 
-      <form id="mwPanelWithdrawForm" method="post" action="my_photos.php<?php echo is_array($currentEvent) ? '?event_id=' . (int) $currentEvent['id'] : ''; ?>" style="display:none;margin-top:10px;">
-        <?php echo mw_csrf_input(); ?>
-        <input type="hidden" name="action" value="withdraw_consent">
-        <input type="hidden" name="association_id" id="mwPanelWithdrawAssocId" value="">
-        <?php if (is_array($currentEvent)): ?>
-          <input type="hidden" name="return_event_id" value="<?php echo (int) $currentEvent['id']; ?>">
-        <?php endif; ?>
-        <button type="submit" class="mw-btn mw-btn-secondary mw-btn-block">Withdraw consent</button>
-      </form>
+      <div class="mw-bottom-actions">
+        <form id="mwPanelWithdrawForm" method="post" action="my_photos.php<?php echo is_array($currentEvent) ? '?event_id=' . (int) $currentEvent['id'] : ''; ?>" style="display:none;">
+          <?php echo mw_csrf_input(); ?>
+          <input type="hidden" name="action" value="withdraw_consent">
+          <input type="hidden" name="association_id" id="mwPanelWithdrawAssocId" value="">
+          <?php if (is_array($currentEvent)): ?>
+            <input type="hidden" name="return_event_id" value="<?php echo (int) $currentEvent['id']; ?>">
+          <?php endif; ?>
+          <button type="submit" class="mw-btn mw-btn-secondary mw-btn-block">Withdraw consent</button>
+        </form>
 
-      <form
-        id="mwPanelDeleteForm"
-        method="post"
-        action="my_photos.php<?php echo is_array($currentEvent) ? '?event_id=' . (int) $currentEvent['id'] : ''; ?>"
-        style="display:none;margin-top:10px;"
-        onsubmit="return confirm('Request global deletion for this photo?\n\nThis immediately hides the photo from all event slideshows while an administrator reviews your request.');"
-      >
-        <?php echo mw_csrf_input(); ?>
-        <input type="hidden" name="action" value="request_deletion">
-        <input type="hidden" name="photo_id" id="mwPanelDeletePhotoId" value="">
-        <?php if (is_array($currentEvent)): ?>
-          <input type="hidden" name="return_event_id" value="<?php echo (int) $currentEvent['id']; ?>">
-        <?php endif; ?>
-        <button type="submit" class="mw-btn mw-btn-outline-danger mw-btn-block">Request Deletion</button>
-      </form>
+        <form
+          id="mwPanelDeleteForm"
+          method="post"
+          action="my_photos.php<?php echo is_array($currentEvent) ? '?event_id=' . (int) $currentEvent['id'] : ''; ?>"
+          style="display:none;"
+          onsubmit="return confirm('Request global deletion for this photo?\n\nThis immediately hides the photo from all event slideshows while an administrator reviews your request.');"
+        >
+          <?php echo mw_csrf_input(); ?>
+          <input type="hidden" name="action" value="request_deletion">
+          <input type="hidden" name="photo_id" id="mwPanelDeletePhotoId" value="">
+          <?php if (is_array($currentEvent)): ?>
+            <input type="hidden" name="return_event_id" value="<?php echo (int) $currentEvent['id']; ?>">
+          <?php endif; ?>
+          <button type="submit" class="mw-btn mw-btn-outline-danger mw-btn-block">Request Deletion</button>
+        </form>
+      </div>
     </div>
   </aside>
 
-  <script src="../assets/js/visitor-reuse.js"></script>
+  <script src="<?php echo mw_asset_href('../', 'assets/js/visitor-reuse.js'); ?>"></script>
 </body>
 </html>

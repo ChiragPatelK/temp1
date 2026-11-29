@@ -114,100 +114,115 @@ mw_render_html_head('Create Visitor Account — MemoryWall', '../');
       <a href="login.php" class="mw-btn mw-btn-secondary mw-btn-sm">Log In</a>
     </header>
 
-    <?php if ($pendingEventTitle !== null): ?>
-      <div class="mw-event-banner">
-        <div class="mw-event-banner-kicker">Event QR Detected</div>
-        <h2 class="mw-event-banner-title"><?php echo mw_escape($pendingEventTitle); ?></h2>
-      </div>
-    <?php endif; ?>
+    <div class="mw-visitor-split">
+      <aside class="mw-split-aside<?php echo $pendingEventTitle === null ? ' mw-desktop-only' : ''; ?>">
+        <?php if ($pendingEventTitle !== null): ?>
+          <div class="mw-event-banner">
+            <div class="mw-event-banner-kicker">Event QR Detected</div>
+            <h2 class="mw-event-banner-title"><?php echo mw_escape($pendingEventTitle); ?></h2>
+          </div>
+        <?php endif; ?>
 
-    <main class="mw-card">
-      <h1 class="mw-page-title">Create Visitor Account</h1>
-      <p class="mw-subtitle">Register with a username and password to contribute photos to events.</p>
-
-      <?php if (!empty($_SESSION['mw_pending_qr_token'])): ?>
-        <div class="mw-alert mw-alert-info" role="status">
-          <?php echo mw_svg_icon('qr'); ?>
-          <div class="mw-alert-body">Create your visitor account to continue to your event link.</div>
-        </div>
-      <?php endif; ?>
-
-      <?php if (!empty($errors)): ?>
-        <div class="mw-alert mw-alert-error" role="alert">
-          <?php echo mw_svg_icon('alert'); ?>
-          <div class="mw-alert-body">
-            <ul>
-              <?php foreach ($errors as $err): ?>
-                <li><?php echo mw_escape($err); ?></li>
-              <?php endforeach; ?>
-            </ul>
+        <div class="mw-card mw-card-muted mw-hero-points" style="margin-top:0;gap:12px;">
+          <div>
+            <h2 class="mw-section-title" style="margin-bottom:4px;">Your Privacy Comes First</h2>
+            <p class="mw-muted" style="margin:0;font-size:0.9rem;">Only your Display Name appears on event slideshows. Your login username stays private.</p>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;font-size:0.88rem;">
+            <?php echo mw_svg_icon('image', 'mw-icon-sm'); ?>
+            <span>Photos you share are stored privately outside the public web folder and streamed strictly per event consent.</span>
           </div>
         </div>
-      <?php endif; ?>
+      </aside>
 
-      <form method="post" action="register.php" novalidate>
-        <?php echo mw_csrf_input(); ?>
+      <main class="mw-card">
+        <h1 class="mw-page-title">Create Visitor Account</h1>
+        <p class="mw-subtitle">Register with a username and password to contribute photos to events.</p>
 
-        <div class="mw-field">
-          <label for="username" class="mw-label">Username (Login ID)</label>
-          <input
-            type="text"
-            id="username"
-            name="username"
-            class="mw-input"
-            value="<?php echo mw_escape($usernameInput); ?>"
-            required
-            autocomplete="username"
-          >
-          <span class="mw-hint">Private login identifier (3–32 chars: letters, numbers, underscores, hyphens).</span>
+        <?php if (!empty($_SESSION['mw_pending_qr_token'])): ?>
+          <div class="mw-alert mw-alert-info" role="status">
+            <?php echo mw_svg_icon('qr'); ?>
+            <div class="mw-alert-body">Create your visitor account to continue to your event link.</div>
+          </div>
+        <?php endif; ?>
+
+        <?php if (!empty($errors)): ?>
+          <div class="mw-alert mw-alert-error" role="alert">
+            <?php echo mw_svg_icon('alert'); ?>
+            <div class="mw-alert-body">
+              <ul>
+                <?php foreach ($errors as $err): ?>
+                  <li><?php echo mw_escape($err); ?></li>
+                <?php endforeach; ?>
+              </ul>
+            </div>
+          </div>
+        <?php endif; ?>
+
+        <form method="post" action="register.php" novalidate>
+          <?php echo mw_csrf_input(); ?>
+
+          <div class="mw-field">
+            <label for="username" class="mw-label">Username (Login ID)</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              class="mw-input"
+              value="<?php echo mw_escape($usernameInput); ?>"
+              required
+              autocomplete="username"
+            >
+            <span class="mw-hint">Private login identifier (3–32 chars: letters, numbers, underscores, hyphens).</span>
+          </div>
+
+          <div class="mw-field">
+            <label for="display_name" class="mw-label">Display Name</label>
+            <input
+              type="text"
+              id="display_name"
+              name="display_name"
+              class="mw-input"
+              value="<?php echo mw_escape($displayNameInput); ?>"
+              required
+              autocomplete="name"
+            >
+            <span class="mw-hint">Shown publicly on slideshows (2–40 characters).</span>
+          </div>
+
+          <div class="mw-field">
+            <label for="password" class="mw-label">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="mw-input"
+              required
+              autocomplete="new-password"
+            >
+            <span class="mw-hint">At least 8 characters.</span>
+          </div>
+
+          <div class="mw-field">
+            <label for="password_confirm" class="mw-label">Confirm Password</label>
+            <input
+              type="password"
+              id="password_confirm"
+              name="password_confirm"
+              class="mw-input"
+              required
+              autocomplete="new-password"
+            >
+          </div>
+
+          <button type="submit" class="mw-btn mw-btn-primary mw-btn-block">Register</button>
+        </form>
+
+        <div class="mw-divider-top" style="text-align:center;font-size:0.9rem;color:var(--mw-muted);">
+          Already have an account? <a href="login.php" style="font-weight:600;">Log in</a>
         </div>
-
-        <div class="mw-field">
-          <label for="display_name" class="mw-label">Display Name</label>
-          <input
-            type="text"
-            id="display_name"
-            name="display_name"
-            class="mw-input"
-            value="<?php echo mw_escape($displayNameInput); ?>"
-            required
-            autocomplete="name"
-          >
-          <span class="mw-hint">Shown publicly on slideshows (2–40 characters).</span>
-        </div>
-
-        <div class="mw-field">
-          <label for="password" class="mw-label">Password</label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            class="mw-input"
-            required
-            autocomplete="new-password"
-          >
-          <span class="mw-hint">At least 8 characters.</span>
-        </div>
-
-        <div class="mw-field">
-          <label for="password_confirm" class="mw-label">Confirm Password</label>
-          <input
-            type="password"
-            id="password_confirm"
-            name="password_confirm"
-            class="mw-input"
-            required
-            autocomplete="new-password"
-          >
-        </div>
-
-        <button type="submit" class="mw-btn mw-btn-primary mw-btn-block">Register</button>
-      </form>
-
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--mw-border);text-align:center;font-size:0.9rem;color:var(--mw-muted);">
-        Already have an account? <a href="login.php" style="font-weight:600;">Log in</a>
-      </div>
-    </main>
+      </main>
+    </div>
   </div>
 </body>
 </html>

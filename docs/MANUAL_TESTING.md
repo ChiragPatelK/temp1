@@ -47,6 +47,9 @@ php tests/qr_persistence_test.php
 10. **HTTP Route Smoke & `/tests/` Guard Check — PASSED**
     - Verified Apache returns `200` on `/`, `visitor/login.php`, `visitor/register.php`, `admin/login.php`, and `slideshow/index.php`.
     - Verified `tests/db_connection_test.php` and `tests/phase5_verification_test.php` return **HTTP `403`** over Apache (`http://localhost/MemoryWall/tests/...`).
+11. **Headless Chrome CDP Responsive Layout Audit — PASSED**
+    - Audited public & authenticated Visitor (`index.php`, `visitor/login.php`, `visitor/register.php`, `visitor/dashboard.php`, `visitor/upload.php`, `visitor/my_photos.php`), Admin (`admin/login.php`, `admin/events.php`, `admin/event_photos.php`, `admin/edit_event.php`, `admin/deletion_requests.php`, `admin/action_log.php`), and Slideshow (`slideshow/index.php`, `slideshow/index.php?token=...`) screens across **390px**, **768px**, **1280px**, **1366px**, and **1920px** viewports.
+    - Verified `documentElement.scrollWidth === window.innerWidth` (no page-wide horizontal overflow), responsive container expansion (`362px -> 720px -> 1120px -> 1240px`), persistent desktop Admin sidebar at `1024px+`, collapsible drawer below `1024px`, and 16:9 TV layout at `1280x720` / `1920x1080`.
 
 ---
 

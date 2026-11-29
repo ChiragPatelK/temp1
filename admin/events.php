@@ -278,7 +278,7 @@ mw_render_admin_shell_start('events', $adminUsername, $pendingDeletionCount);
 
       <div class="mw-token-box">
         <strong style="font-size:0.9rem;">Live Slideshow Display Link (Shown Once)</strong>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="mw-link-row">
           <input
             type="text"
             id="mw-slideshow-link-input"
@@ -286,7 +286,6 @@ mw_render_admin_shell_start('events', $adminUsername, $pendingDeletionCount);
             value="<?php echo mw_escape((string) ($regeneratedSlideshowFlash['slideshow_link'] ?? '')); ?>"
             readonly
             aria-label="Live Slideshow Display Link"
-            style="flex:1 1 280px;"
             onclick="this.select();"
           >
           <button

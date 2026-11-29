@@ -114,7 +114,7 @@ function mw_render_visitor_access_panel(
 
       <div class="mw-token-box">
         <strong style="font-size:0.9rem;">Visitor Access Link</strong>
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="mw-link-row">
           <input
             type="text"
             id="<?php echo mw_escape($copyInputId); ?>"
@@ -122,7 +122,6 @@ function mw_render_visitor_access_panel(
             value="<?php echo mw_escape($visitorLink); ?>"
             readonly
             aria-label="Visitor Access Link"
-            style="flex:1 1 280px;"
             onclick="this.select();"
           >
           <button

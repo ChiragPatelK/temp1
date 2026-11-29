@@ -212,7 +212,13 @@ mw_render_html_head('Visitor Dashboard — MemoryWall', '../');
 <body class="mw-visitor-page">
   <div class="mw-visitor-shell">
     <header class="mw-visitor-topbar">
-      <div class="mw-visitor-user">Hi, <?php echo mw_escape($displayName); ?></div>
+      <div class="mw-visitor-topbar-left">
+        <a href="../index.php" class="mw-visitor-topbar-brand">
+          <span class="mw-brand-dot"><?php echo mw_svg_icon('camera', 'mw-icon-sm'); ?></span>
+          <span>MemoryWall</span>
+        </a>
+        <div class="mw-visitor-user">Hi, <?php echo mw_escape($displayName); ?></div>
+      </div>
       <div class="mw-visitor-nav">
         <a href="my_photos.php" class="mw-btn mw-btn-secondary mw-btn-sm">My photos</a>
         <form method="post" action="logout.php">
@@ -231,53 +237,76 @@ mw_render_html_head('Visitor Dashboard — MemoryWall', '../');
       </div>
     <?php endif; ?>
 
-    <main class="mw-card">
-      <h1 class="mw-page-title">Enter Event</h1>
-      <p class="mw-subtitle">Scan an event QR code or paste an event link / 64-character access token below.</p>
+    <div class="mw-visitor-split">
+      <main class="mw-card">
+        <h1 class="mw-page-title">Enter Event</h1>
+        <p class="mw-subtitle">Scan an event QR code or paste an event link / 64-character access token below.</p>
 
-      <?php if ($errorMessage !== ''): ?>
-        <div class="mw-alert mw-alert-error" role="alert">
-          <?php echo mw_svg_icon('warning'); ?>
-          <div class="mw-alert-body">
-            <strong>Event Access Unavailable</strong>
-            <div style="margin-top:4px;"><?php echo mw_escape($errorMessage); ?></div>
+        <?php if ($errorMessage !== ''): ?>
+          <div class="mw-alert mw-alert-error" role="alert">
+            <?php echo mw_svg_icon('warning'); ?>
+            <div class="mw-alert-body">
+              <strong>Event Access Unavailable</strong>
+              <div style="margin-top:4px;"><?php echo mw_escape($errorMessage); ?></div>
+            </div>
           </div>
-        </div>
-      <?php endif; ?>
+        <?php endif; ?>
 
-      <?php if (is_array($enteredEvent)): ?>
-        <div class="mw-alert mw-alert-success" role="status">
-          <?php echo mw_svg_icon('check'); ?>
-          <div class="mw-alert-body">
-            <strong>Event Verified:</strong> <?php echo mw_escape($enteredEvent['title']); ?> (Status: <?php echo mw_escape($enteredEvent['status']); ?>).
-            <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
-              <a href="upload.php?event_id=<?php echo (int) $enteredEvent['id']; ?>" class="mw-btn mw-btn-primary mw-btn-block">Continue to Photo Upload</a>
-              <a href="my_photos.php?event_id=<?php echo (int) $enteredEvent['id']; ?>" class="mw-btn mw-btn-secondary mw-btn-block">Reuse a photo I already uploaded</a>
+        <?php if (is_array($enteredEvent)): ?>
+          <div class="mw-alert mw-alert-success" role="status">
+            <?php echo mw_svg_icon('check'); ?>
+            <div class="mw-alert-body">
+              <strong>Event Verified:</strong> <?php echo mw_escape($enteredEvent['title']); ?> (Status: <?php echo mw_escape($enteredEvent['status']); ?>).
+              <div class="mw-stack" style="gap:8px;margin-top:12px;">
+                <a href="upload.php?event_id=<?php echo (int) $enteredEvent['id']; ?>" class="mw-btn mw-btn-primary mw-btn-block">Continue to Photo Upload</a>
+                <a href="my_photos.php?event_id=<?php echo (int) $enteredEvent['id']; ?>" class="mw-btn mw-btn-secondary mw-btn-block">Reuse a photo I already uploaded</a>
+              </div>
+            </div>
+          </div>
+        <?php endif; ?>
+
+        <form method="post" action="dashboard.php" novalidate>
+          <?php echo mw_csrf_input(); ?>
+
+          <div class="mw-field">
+            <label for="qr_input" class="mw-label">Event QR URL or Access Token</label>
+            <input
+              type="text"
+              id="qr_input"
+              name="qr_input"
+              class="mw-input"
+              value="<?php echo mw_escape($qrInput); ?>"
+              placeholder="Paste QR URL or 64-character QR token"
+              required
+            >
+            <span class="mw-hint">Accepts a full event QR link or a 64-character hex token.</span>
+          </div>
+
+          <button type="submit" class="mw-btn mw-btn-primary mw-btn-block">Verify Event Access</button>
+        </form>
+      </main>
+
+      <aside class="mw-split-aside">
+        <div class="mw-card mw-card-muted">
+          <h2 class="mw-section-title">How Sharing Works</h2>
+          <p class="mw-subtitle" style="margin-bottom:14px;">Every event runs its own independent slideshow queue and consent rules.</p>
+          <div class="mw-stack" style="gap:10px;font-size:0.9rem;">
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <?php echo mw_svg_icon('qr', 'mw-icon-sm'); ?>
+              <span>Verify access for an active event by scanning its QR code or entering its link/token.</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <?php echo mw_svg_icon('upload', 'mw-icon-sm'); ?>
+              <span>Upload new JPG, PNG, WEBP, or GIF photos, or reuse photos you uploaded previously.</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:10px;">
+              <?php echo mw_svg_icon('check', 'mw-icon-sm'); ?>
+              <span>Manage consent per event or request deletion anytime in <a href="my_photos.php" style="font-weight:600;">My photos</a>.</span>
             </div>
           </div>
         </div>
-      <?php endif; ?>
-
-      <form method="post" action="dashboard.php" novalidate>
-        <?php echo mw_csrf_input(); ?>
-
-        <div class="mw-field">
-          <label for="qr_input" class="mw-label">Event QR URL or Access Token</label>
-          <input
-            type="text"
-            id="qr_input"
-            name="qr_input"
-            class="mw-input"
-            value="<?php echo mw_escape($qrInput); ?>"
-            placeholder="Paste QR URL or 64-character QR token"
-            required
-          >
-          <span class="mw-hint">Accepts a full event QR link or a 64-character hex token.</span>
-        </div>
-
-        <button type="submit" class="mw-btn mw-btn-primary mw-btn-block">Verify Event Access</button>
-      </form>
-    </main>
+      </aside>
+    </div>
   </div>
 
   <?php if ($autoVerifiedFromQuery): ?>
