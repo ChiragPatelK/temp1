@@ -74,7 +74,7 @@ function mw_verify_event_qr_token(PDO $pdo, string $rawInput): array
 
     $tokenHash = mw_sha256_hex(strtolower($extractedToken));
     $eventStmt = $pdo->prepare(
-        'SELECT id, title, status FROM events WHERE qr_token_hash = :qr_token_hash LIMIT 1'
+        'SELECT id, title, status, qr_token_hash FROM events WHERE qr_token_hash = :qr_token_hash LIMIT 1'
     );
     $eventStmt->execute([':qr_token_hash' => $tokenHash]);
     $eventRow = $eventStmt->fetch();
@@ -94,6 +94,7 @@ function mw_verify_event_qr_token(PDO $pdo, string $rawInput): array
                 'id' => (int) $eventRow['id'],
                 'title' => (string) $eventRow['title'],
                 'status' => $status,
+                'qr_token_hash' => (string) $eventRow['qr_token_hash'],
             ],
         ];
     }
@@ -151,6 +152,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($res['ok'] && is_array($res['event'])) {
                 $enteredEvent = $res['event'];
                 $_SESSION['mw_active_qr_event_id'] = (int) $enteredEvent['id'];
+                if (!isset($_SESSION['mw_authorized_event_tokens']) || !is_array($_SESSION['mw_authorized_event_tokens'])) {
+                    $_SESSION['mw_authorized_event_tokens'] = [];
+                }
+                $_SESSION['mw_authorized_event_tokens'][(int) $enteredEvent['id']] = (string) ($enteredEvent['qr_token_hash'] ?? '');
             } else {
                 unset($_SESSION['mw_active_qr_event_id']);
                 $errorMessage = (string) ($res['error'] ?? 'Unable to verify event QR code.');
@@ -185,6 +190,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($res['ok'] && is_array($res['event'])) {
                 $enteredEvent = $res['event'];
                 $_SESSION['mw_active_qr_event_id'] = (int) $enteredEvent['id'];
+                if (!isset($_SESSION['mw_authorized_event_tokens']) || !is_array($_SESSION['mw_authorized_event_tokens'])) {
+                    $_SESSION['mw_authorized_event_tokens'] = [];
+                }
+                $_SESSION['mw_authorized_event_tokens'][(int) $enteredEvent['id']] = (string) ($enteredEvent['qr_token_hash'] ?? '');
             } else {
                 unset($_SESSION['mw_active_qr_event_id']);
                 $errorMessage = (string) ($res['error'] ?? 'Invalid or inactive event QR link.');

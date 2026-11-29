@@ -268,11 +268,13 @@ if (!$httpAvailable || $baseUrl === null) {
         ]);
         $httpVisitorId = (int) $pdo->lastInsertId();
 
+        $ev1Token = mw_generate_random_token();
+        $ev2Token = mw_generate_random_token();
         $insE = $pdo->prepare("INSERT INTO events (title, status, qr_token_hash, slideshow_token_hash) VALUES (:t, :st, :q, :s)");
         $insE->execute([
             ':t' => 'UCI HTTP Event 1 ' . $httpSuffix,
             ':st' => 'active',
-            ':q' => mw_sha256_hex(mw_generate_random_token()),
+            ':q' => mw_sha256_hex($ev1Token),
             ':s' => mw_sha256_hex(mw_generate_random_token()),
         ]);
         $httpEvent1Id = (int) $pdo->lastInsertId();
@@ -280,7 +282,7 @@ if (!$httpAvailable || $baseUrl === null) {
         $insE->execute([
             ':t' => 'UCI HTTP Event 2 ' . $httpSuffix,
             ':st' => 'active',
-            ':q' => mw_sha256_hex(mw_generate_random_token()),
+            ':q' => mw_sha256_hex($ev2Token),
             ':s' => mw_sha256_hex(mw_generate_random_token()),
         ]);
         $httpEvent2Id = (int) $pdo->lastInsertId();
@@ -294,6 +296,20 @@ if (!$httpAvailable || $baseUrl === null) {
             'password' => $httpVisitorPass,
         ]));
         mw_uci_assert(str_contains($loginPost['url'], '/visitor/dashboard.php'), 'Temporary visitor logged in for HTTP upload tests', $failures);
+
+        // Security check: direct upload access without QR verification must be rejected
+        $unauthEventGet = $httpCall($baseUrl . '/visitor/upload.php?event_id=' . $httpEvent1Id, $cookieFile);
+        mw_uci_assert(
+            str_contains($unauthEventGet['body'], 'not authorized for this event'),
+            'Direct visitor/upload.php?event_id=... access without QR verification is blocked',
+            $failures
+        );
+
+        // Authorize Event 1 and Event 2 through visitor dashboard QR verification
+        $dashEv1 = $httpCall($baseUrl . '/visitor/dashboard.php?qr_token=' . $ev1Token, $cookieFile);
+        mw_uci_assert(str_contains($dashEv1['body'], 'Event Verified:'), 'Visitor verified Event 1 via QR token', $failures);
+        $dashEv2 = $httpCall($baseUrl . '/visitor/dashboard.php?qr_token=' . $ev2Token, $cookieFile);
+        mw_uci_assert(str_contains($dashEv2['body'], 'Event Verified:'), 'Visitor verified Event 2 via QR token', $failures);
 
         // Fetch upload page for Event 1
         $upGet = $httpCall($baseUrl . '/visitor/upload.php?event_id=' . $httpEvent1Id, $cookieFile);
@@ -402,7 +418,17 @@ if (!$httpAvailable || $baseUrl === null) {
             $failures
         );
 
-        $executed[] = 'Live HTTP visitor/upload.php checks (consent required, invalid file rejected, valid PNG stored privately, idempotent retry, cross-event request conflict, paused event block)';
+        // Test G: Regenerating event QR token invalidates existing upload session authorization
+        $newEv1Hash = mw_sha256_hex(mw_generate_random_token());
+        $pdo->prepare('UPDATE events SET qr_token_hash = :qh WHERE id = :id')->execute([':qh' => $newEv1Hash, ':id' => $httpEvent1Id]);
+        $rotatedGet = $httpCall($baseUrl . '/visitor/upload.php?event_id=' . $httpEvent1Id, $cookieFile);
+        mw_uci_assert(
+            str_contains($rotatedGet['body'], 'not authorized for this event'),
+            'Rotating event QR token immediately invalidates prior upload session authorization',
+            $failures
+        );
+
+        $executed[] = 'Live HTTP visitor/upload.php checks (event QR authorization, consent required, invalid file rejected, valid PNG stored privately, idempotent retry, cross-event request conflict, paused event block, QR rotation invalidation)';
     } catch (Throwable $e) {
         $failures[] = 'HTTP upload/consent/idempotency test failed: ' . $e->getMessage();
     } finally {

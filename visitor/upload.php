@@ -410,7 +410,7 @@ $eventRecord = null;
 if ($fatalError === '' && $candidateEventId !== null) {
     try {
         $pdo = mw_get_pdo();
-        $eStmt = $pdo->prepare('SELECT id, title, status FROM events WHERE id = :id LIMIT 1');
+        $eStmt = $pdo->prepare('SELECT id, title, status, qr_token_hash FROM events WHERE id = :id LIMIT 1');
         $eStmt->execute([':id' => $candidateEventId]);
         $row = $eStmt->fetch();
         if (is_array($row)) {
@@ -418,6 +418,7 @@ if ($fatalError === '' && $candidateEventId !== null) {
                 'id' => (int) $row['id'],
                 'title' => (string) $row['title'],
                 'status' => (string) $row['status'],
+                'qr_token_hash' => (string) $row['qr_token_hash'],
             ];
         }
     } catch (Throwable $e) {
@@ -426,11 +427,24 @@ if ($fatalError === '' && $candidateEventId !== null) {
     }
 }
 
-$eventIsActive = is_array($eventRecord) && $eventRecord['status'] === 'active';
+$authorizedEventTokens = isset($_SESSION['mw_authorized_event_tokens']) && is_array($_SESSION['mw_authorized_event_tokens'])
+    ? $_SESSION['mw_authorized_event_tokens']
+    : [];
+$sessionEventTokenHash = ($candidateEventId !== null && isset($authorizedEventTokens[$candidateEventId]) && is_string($authorizedEventTokens[$candidateEventId]))
+    ? $authorizedEventTokens[$candidateEventId]
+    : null;
+$eventAuthorizedForVisitor = is_array($eventRecord)
+    && is_string($sessionEventTokenHash)
+    && $sessionEventTokenHash !== ''
+    && hash_equals((string) $eventRecord['qr_token_hash'], $sessionEventTokenHash);
+
+$eventIsActive = $eventAuthorizedForVisitor && is_array($eventRecord) && $eventRecord['status'] === 'active';
 $eventStatusMessage = '';
 if ($fatalError === '') {
     if (!is_array($eventRecord)) {
         $eventStatusMessage = 'No event was selected or the event could not be found. Enter an active event from your dashboard first.';
+    } elseif (!$eventAuthorizedForVisitor) {
+        $eventStatusMessage = 'You are not authorized for this event or its QR access link has changed. Enter the event from your dashboard using a valid QR link or token.';
     } elseif ($eventRecord['status'] === 'draft') {
         $eventStatusMessage = 'This event is in draft status. Uploads are not allowed.';
     } elseif ($eventRecord['status'] === 'paused') {
@@ -664,17 +678,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $fatalError === '') {
                                 continue;
                             }
 
-                            // Verify event is still active before processing this item
-                            $evCheck = $pdo->prepare('SELECT status FROM events WHERE id = :id LIMIT 1');
+                            // Verify event is still active and QR token has not been rotated before processing this item
+                            $evCheck = $pdo->prepare('SELECT status, qr_token_hash FROM events WHERE id = :id LIMIT 1');
                             $evCheck->execute([':id' => $eventId]);
                             $evNow = $evCheck->fetch();
-                            if (!is_array($evNow) || (string) $evNow['status'] !== 'active') {
+                            if (!is_array($evNow) || (string) $evNow['status'] !== 'active' || !hash_equals((string) $evNow['qr_token_hash'], (string) $sessionEventTokenHash)) {
                                 $eventBecameInactive = true;
                                 $failedCount++;
                                 $itemResults[] = [
                                     'label' => $origLabel,
                                     'status' => 'failed',
-                                    'message' => 'Event is no longer active; upload blocked.',
+                                    'message' => 'Event is no longer active or its access token changed; upload blocked.',
                                 ];
                                 continue;
                             }
@@ -1132,10 +1146,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $fatalError === '') {
                                     continue;
                                 }
 
-                                $txEvSaveStmt = $pdo->prepare("SELECT status FROM events WHERE id = :id FOR UPDATE");
+                                $txEvSaveStmt = $pdo->prepare("SELECT status, qr_token_hash FROM events WHERE id = :id FOR UPDATE");
                                 $txEvSaveStmt->execute([':id' => $eventId]);
                                 $txEvSaveRow = $txEvSaveStmt->fetch();
-                                if (!is_array($txEvSaveRow) || (string) $txEvSaveRow['status'] !== 'active') {
+                                if (!is_array($txEvSaveRow) || (string) $txEvSaveRow['status'] !== 'active' || !hash_equals((string) $txEvSaveRow['qr_token_hash'], (string) $sessionEventTokenHash)) {
                                     $pdo->rollBack();
                                     mw_safe_unlink($finalPhotoPath);
                                     $eventBecameInactive = true;
