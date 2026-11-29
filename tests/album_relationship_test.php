@@ -13,6 +13,8 @@ declare(strict_types=1);
  * Run via CLI (`php tests/album_relationship_test.php`) or browser.
  */
 
+require_once __DIR__ . '/../includes/test_guard.php';
+mw_require_test_environment();
 require_once __DIR__ . '/../includes/bootstrap.php';
 
 header('Content-Type: text/plain; charset=utf-8');

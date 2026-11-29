@@ -12,15 +12,20 @@ declare(strict_types=1);
  * Run via CLI (`php tests/phase4_verification_test.php`) or browser.
  */
 
+require_once __DIR__ . '/../includes/test_guard.php';
+mw_require_test_environment();
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/security.php';
 require_once __DIR__ . '/../includes/app_config.php';
 require_once __DIR__ . '/../includes/qr_svg.php';
 
-header('Content-Type: text/plain; charset=utf-8');
+if (!headers_sent()) {
+    header('Content-Type: text/plain; charset=utf-8');
+}
 
 $failures = [];
-$notes = [];
+$executed = [];
+$skipped = [];
 
 function mw_p4_assert(bool $cond, string $label, array &$failures): void
 {
@@ -92,10 +97,44 @@ $hash = mw_sha256_hex($raw);
 mw_p4_assert(strlen($raw) === 64 && strlen($hash) === 64 && hash_equals(hash('sha256', $raw), $hash), 'SHA-256 token hash matches', $failures);
 mw_p4_assert(mw_is_valid_event_status('active') && !mw_is_valid_event_status('invalid'), 'Event lifecycle statuses validated', $failures);
 
-// 4. QR generation and decoding verification (only possible when vendor/autoload.php + decoder exist)
+// 4. Production web-test guard verification
+mw_p4_assert(
+    !mw_is_web_test_access_allowed(['REMOTE_ADDR' => '127.0.0.1'], 'http://localhost/MemoryWall'),
+    'Web test guard denies HTTP access by default without explicit opt-in',
+    $failures
+);
+mw_p4_assert(
+    !mw_is_web_test_access_allowed(['MEMORYWALL_APP_ENV' => 'production', 'MEMORYWALL_ENABLE_WEB_TESTS' => '1', 'REMOTE_ADDR' => '127.0.0.1'], 'http://localhost/MemoryWall'),
+    'Web test guard denies production environment even if opt-in flag is set',
+    $failures
+);
+mw_p4_assert(
+    !mw_is_web_test_access_allowed(['MEMORYWALL_ENABLE_WEB_TESTS' => '1', 'REMOTE_ADDR' => '203.0.113.10'], 'http://localhost/MemoryWall'),
+    'Web test guard denies non-loopback client IP',
+    $failures
+);
+mw_p4_assert(
+    !mw_is_web_test_access_allowed(['MEMORYWALL_ENABLE_WEB_TESTS' => '1', 'REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '203.0.113.10'], 'http://localhost/MemoryWall'),
+    'Web test guard denies proxied requests',
+    $failures
+);
+mw_p4_assert(
+    !mw_is_web_test_access_allowed(['MEMORYWALL_ENABLE_WEB_TESTS' => '1', 'REMOTE_ADDR' => '127.0.0.1'], 'https://memorywall.example.com'),
+    'Web test guard denies non-loopback canonical base URL',
+    $failures
+);
+mw_p4_assert(
+    mw_is_web_test_access_allowed(['MEMORYWALL_ENABLE_WEB_TESTS' => '1', 'REMOTE_ADDR' => '127.0.0.1'], 'http://localhost/MemoryWall'),
+    'Web test guard allows local loopback only with explicit opt-in',
+    $failures
+);
+$executed[] = 'Canonical base URL, UTC parsing, token hashing, and web-test production guard assertions';
+
+// 5. QR SVG generation vs actual QR decoding (clearly separated)
 $vendorAutoload = __DIR__ . '/../vendor/autoload.php';
 if (!is_file($vendorAutoload)) {
-    $notes[] = 'QR generation and decoding not executed: vendor/autoload.php is not installed in this environment.';
+    $skipped[] = 'QR SVG generation not executed: vendor/autoload.php is not installed.';
+    $skipped[] = 'QR image decoding not executed: vendor/autoload.php and a QR decoder are unavailable.';
 } else {
     require_once $vendorAutoload;
     try {
@@ -108,27 +147,27 @@ if (!is_file($vendorAutoload)) {
             'QR SVG converts cleanly to base64 data URI',
             $failures
         );
-        $notes[] = 'QR SVG markup generated; rasterization and QR decoder verification require a rasterizer and QR decoder in the runtime.';
+        $executed[] = 'QR SVG markup generation and base64 SVG data URI encoding (Endroid QrCode SvgWriter)';
+        $skipped[] = 'QR image decoding NOT executed: no SVG rasterizer and QR decoder library is installed in this runtime (SVG generation alone does not verify real camera/decoder readability; scan with a phone to verify).';
     } catch (Throwable $e) {
         $failures[] = 'QR rendering threw unexpectedly: ' . $e->getMessage();
     }
 }
 
-$notes[] = 'Live MySQL album/event ownership, composite FK, album deletion (album_id -> NULL), and upload concurrency tests require a running MySQL server.';
+$skipped[] = 'Upload, consent, idempotency, and album DB checks are executed in tests/upload_consent_idempotency_test.php and tests/album_relationship_test.php.';
 
 if (empty($failures)) {
-    echo "MemoryWall Phase 4 Checks: PASSED
-";
-    foreach ($notes as $n) {
-        echo "Note: {$n}
-";
+    echo "MemoryWall Phase 4 Unit & QR SVG Checks: PASSED (with skipped checks noted below)\n";
+    foreach ($executed as $ex) {
+        echo " [PASS] {$ex}\n";
+    }
+    foreach ($skipped as $sk) {
+        echo " [SKIPPED] {$sk}\n";
     }
 } else {
     http_response_code(500);
-    echo "MemoryWall Phase 4 Checks: FAILED
-";
+    echo "MemoryWall Phase 4 Unit & QR SVG Checks: FAILED\n";
     foreach ($failures as $f) {
-        echo " - {$f}
-";
+        echo " [FAIL] {$f}\n";
     }
 }
